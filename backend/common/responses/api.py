@@ -29,3 +29,25 @@ def error_response(
         },
         status=status_code,
     )
+
+def paginated_response(queryset, request, serializer_class, message="Success", context=None):
+    from common.pagination import StandardResultsPagination
+
+    paginator = StandardResultsPagination()
+    page = paginator.paginate_queryset(queryset, request)
+    serializer = serializer_class(page, many=True, context=context or {})
+
+    return Response(
+        {
+            "success": True,
+            "message": message,
+            "data": serializer.data,
+            "pagination": {
+                "count": paginator.page.paginator.count,
+                "page": paginator.page.number,
+                "page_size": paginator.get_page_size(request),
+                "next": paginator.get_next_link(),
+                "previous": paginator.get_previous_link(),
+            },
+        }
+    )

@@ -1,3 +1,5 @@
+import uuid
+
 from django.db import models
 from django.utils.text import slugify
 
@@ -11,7 +13,6 @@ class Organization(
 ):
     name = models.CharField(
         max_length=255,
-        unique=True,
         db_index=True,
     )
 
@@ -65,9 +66,20 @@ class Organization(
 
     def save(self, *args, **kwargs):
         if not self.slug:
-            self.slug = slugify(self.name)
+            self.slug = self._generate_unique_slug()
 
         super().save(*args, **kwargs)
+
+    def _generate_unique_slug(self):
+        # slugify() drops Arabic letters, so fall back to a random handle.
+        base = slugify(self.name)[:40] or f"org-{uuid.uuid4().hex[:8]}"
+        slug, counter = base, 2
+
+        while Organization.objects.filter(slug=slug).exists():
+            slug = f"{base}-{counter}"
+            counter += 1
+
+        return slug
 
     def __str__(self):
         return self.name

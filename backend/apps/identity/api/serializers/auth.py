@@ -5,9 +5,9 @@ from apps.identity.models import User
 
 
 class RegisterSerializer(serializers.ModelSerializer):
-    password = serializers.CharField(
-        write_only=True,
-        min_length=8,
+    password = serializers.CharField(write_only=True, min_length=8)
+    organization_name = serializers.CharField(
+        write_only=True, required=False, allow_blank=True, max_length=255
     )
 
     class Meta:
@@ -18,6 +18,7 @@ class RegisterSerializer(serializers.ModelSerializer):
             "first_name",
             "last_name",
             "phone",
+            "organization_name",
         )
         extra_kwargs = {
             "email": {
@@ -27,9 +28,15 @@ class RegisterSerializer(serializers.ModelSerializer):
             }
         }
 
-    def validate_password(self, value):
-        validate_password(value)
-        return value
-    
-
-
+    def validate(self, attrs):
+        # Run Django's validators with the user's data so "similar to email" works.
+        candidate = User(
+            email=attrs.get("email", ""),
+            first_name=attrs.get("first_name", ""),
+            last_name=attrs.get("last_name", ""),
+        )
+        try:
+            validate_password(attrs["password"], user=candidate)
+        except Exception as exc:  # DjangoValidationError
+            raise serializers.ValidationError({"password": list(exc.messages)})
+        return attrs

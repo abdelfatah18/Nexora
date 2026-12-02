@@ -1,7 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
 .env
 db.sqlite3
 media/
 staticfiles/
-__pycache__/
-*.pyc
-.venv/
+node_modules/
+dist/
+.idea/
+.vscode/
+
+# Local virtual environments and project archives
+venv/
+zips/
